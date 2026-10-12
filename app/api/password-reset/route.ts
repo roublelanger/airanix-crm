@@ -7,14 +7,17 @@ const JWT_SECRET = process.env.JWT_SECRET || 'your-super-secret-key-change-this-
 
 // Email configuration - Direct Gmail SMTP with robust settings
 const createTransporter = () => {
+  const user = process.env.EMAIL_USER
+  const pass = process.env.EMAIL_PASSWORD
+  if (!user || !pass) {
+    throw new Error('EMAIL_USER / EMAIL_PASSWORD are not configured')
+  }
+
   return nodemailer.createTransport({
     host: 'smtp.gmail.com',
     port: 587,
     secure: false,
-    auth: {
-      user: 'rouble@airanix.com',
-      pass: 'jfmq cqvr mkra pbri'
-    },
+    auth: { user, pass },
     tls: {
       rejectUnauthorized: false,
       minVersion: 'TLSv1.2'
