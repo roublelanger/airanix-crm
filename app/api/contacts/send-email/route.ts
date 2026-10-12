@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import nodemailer from 'nodemailer'
 import { createClient } from '@supabase/supabase-js'
+import { randomUUID } from 'crypto'
+import { addTracking } from '@/lib/emailTracking'
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL || '',
@@ -99,11 +101,15 @@ export async function POST(request: NextRequest) {
     let sent = 0
     const errors: string[] = []
     const sentContactIds: string[] = []
+    const sendRows: any[] = []
+    const origin = request.nextUrl.origin
 
     for (const recipient of recipients) {
       try {
         const personalizedSubject = personalize(subject, recipient)
         const personalizedBody = personalize(body, recipient)
+        const sendId = randomUUID()
+        const trackedBody = addTracking(personalizedBody, sendId, origin)
 
         const emailHTML = `
           <!DOCTYPE html>
@@ -119,7 +125,7 @@ export async function POST(request: NextRequest) {
             <body>
               <div class="container">
                 <div class="content">
-${personalizedBody}
+${trackedBody}
                 </div>
                 <div class="footer">
                   <p>This email was sent from Airanix CRM</p>
@@ -130,15 +136,25 @@ ${personalizedBody}
           </html>
         `
 
+        const messageId = `<${sendId}@airanix.com>`
         await transporter.sendMail({
           from: process.env.EMAIL_USER,
           to: recipient.email,
           subject: personalizedSubject,
           html: emailHTML,
           text: personalizedBody,
+          messageId,
           attachments
         })
 
+        sendRows.push({
+          id: sendId,
+          contact_id: recipient.id || null,
+          recipient_email: String(recipient.email).trim().toLowerCase(),
+          subject: personalizedSubject,
+          message_id: messageId,
+          sent_by_name: userName || null
+        })
         sent++
         if (recipient.id) sentContactIds.push(recipient.id)
       } catch (emailError: any) {
@@ -156,6 +172,13 @@ ${personalizedBody}
         })
         errors.push(`Failed to send to ${recipient.email}: ${emailError.message}`)
       }
+    }
+
+    // Record each send for open/click/reply/bounce tracking. A failure here
+    // (e.g. table not created yet) must not fail an email that already went out.
+    if (sendRows.length > 0) {
+      const { error: trackError } = await supabaseAdmin.from('email_sends').insert(sendRows)
+      if (trackError) console.error('[SEND-EMAIL] Failed to record tracking rows:', trackError)
     }
 
     // Log a CRM activity for every contact the email actually reached, so the
