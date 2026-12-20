@@ -26,3 +26,21 @@ export async function requireAdmin(req: NextRequest): Promise<NextResponse | nul
   }
   return null
 }
+
+// Name of the logged-in user making the request, for attributing activity
+// the server records on their behalf. Falls back to email, then 'Unknown'.
+export async function getActorName(req: Request): Promise<string> {
+  const token = req.headers.get('authorization')?.replace(/^Bearer\s+/i, '')
+  if (!token || !supabaseServer) return 'Unknown'
+
+  const { data } = await supabaseServer.auth.getUser(token)
+  if (!data.user) return 'Unknown'
+
+  const { data: profile } = await supabaseServer
+    .from('crm_users')
+    .select('name')
+    .eq('id', data.user.id)
+    .maybeSingle()
+
+  return profile?.name || data.user.email || 'Unknown'
+}

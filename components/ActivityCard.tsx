@@ -45,6 +45,7 @@ const ActivityCard: React.FC<ActivityCardProps> = ({ activity }) => {
       'follow-up-completed': '✅',
       'assigned': '👤',
       'imported-call': '📥',
+    'status-change': '🔄',
       default: '📌'
     }
     return icons[type?.toLowerCase()] || icons.default
@@ -65,7 +66,8 @@ const ActivityCard: React.FC<ActivityCardProps> = ({ activity }) => {
       'meeting-happened': 'Meeting Happened',
       'follow-up-completed': 'Follow-up Completed',
       'assigned': 'Assigned',
-      'imported-call': 'Imported Call Record'
+      'imported-call': 'Imported Call Record',
+    'status-change': 'Status Change'
     }
     return labels[type?.toLowerCase()] || type
   }
@@ -86,6 +88,7 @@ const ActivityCard: React.FC<ActivityCardProps> = ({ activity }) => {
       'follow-up-completed': 'bg-green-50 border-green-200',
       'assigned': 'bg-orange-50 border-orange-200',
       'imported-call': 'bg-amber-50 border-amber-200',
+    'status-change': 'bg-sky-50 border-sky-200',
       default: 'bg-gray-50 border-gray-200'
     }
     return colors[type?.toLowerCase()] || colors.default
