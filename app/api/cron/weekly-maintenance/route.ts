@@ -16,7 +16,7 @@ function createTransporter() {
     port: 587,
     secure: false,
     auth: { user, pass },
-    tls: { rejectUnauthorized: false, minVersion: 'TLSv1.2' }
+    tls: { minVersion: 'TLSv1.2' }
   })
 }
 
@@ -98,3 +98,5 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: error.message || 'Weekly maintenance failed' }, { status: 500 })
   }
 }
+
+export const dynamic = 'force-dynamic'

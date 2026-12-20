@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server'
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL || '',
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || ''
+  process.env.SUPABASE_SERVICE_ROLE_KEY || ''
 )
 
 // Google Sheets API - for reading leads from shared sheet
@@ -211,3 +211,5 @@ export async function GET(request: Request) {
     )
   }
 }
+
+export const dynamic = 'force-dynamic'

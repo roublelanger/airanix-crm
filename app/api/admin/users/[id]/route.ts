@@ -1,10 +1,14 @@
 import { supabaseServer } from '@/lib/supabase'
 import { NextRequest, NextResponse } from 'next/server'
+import { requireAdmin } from '@/lib/apiAuth'
 
 export async function DELETE(
   req: NextRequest,
   { params }: { params: { id: string } }
 ) {
+  const denied = await requireAdmin(req)
+  if (denied) return denied
+
   try {
     const { id } = params
 

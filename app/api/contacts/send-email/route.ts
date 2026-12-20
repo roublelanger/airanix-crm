@@ -6,7 +6,7 @@ import { addTracking } from '@/lib/emailTracking'
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL || '',
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || ''
+  process.env.SUPABASE_SERVICE_ROLE_KEY || ''
 )
 
 // The email-attachments bucket is private, so downloading the uploaded file
@@ -40,7 +40,7 @@ const createTransporter = () => {
     secure: false,
     auth: { user, pass },
     tls: {
-      rejectUnauthorized: false,
+      
       minVersion: 'TLSv1.2'
     },
     connectionTimeout: 15000,
