@@ -3213,7 +3213,7 @@ function ContactsContent() {
                             </>
                           )
                         })()}
-                        {latestActivities[contact.id] && latestActivities[contact.id].type !== 'imported-call' && (
+                        {latestActivities[contact.id] && !['imported-call', 'status-change'].includes(latestActivities[contact.id].type) && (
                           <div style={{ marginTop: '8px', padding: '8px 10px', background: '#fef3c7', borderRadius: '6px', borderLeft: '3px solid #f59e0b' }}>
                             <div style={{ display: 'flex', gap: '6px', alignItems: 'center', marginBottom: '4px' }}>
                               <span style={{ fontSize: '12px', fontWeight: '600', color: '#78350f', textTransform: 'capitalize' }}>

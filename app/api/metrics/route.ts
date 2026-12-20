@@ -9,10 +9,10 @@ import { createClient } from '@supabase/supabase-js'
 export const dynamic = 'force-dynamic'
 export const fetchCache = 'force-no-store'
 
-// Use ANON_KEY to match contacts page behavior (same RLS policies)
+// Server-side only: counts must not depend on row-level security policies
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL || '',
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || ''
+  process.env.SUPABASE_SERVICE_ROLE_KEY || ''
 )
 
 export async function GET() {

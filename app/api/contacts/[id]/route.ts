@@ -1,10 +1,32 @@
 import { createClient } from '@supabase/supabase-js'
 import { NextResponse } from 'next/server'
+import { getActorName } from '@/lib/apiAuth'
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL || '',
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || ''
+  process.env.SUPABASE_SERVICE_ROLE_KEY || ''
 )
+
+
+// Status changes are overwritten in place, so without this there is no record
+// of when (or by whom) a contact became a prospect or client. The dashboard's
+// conversion counts read these entries.
+async function statusBefore(contactId: string): Promise<string | null> {
+  const { data } = await supabase.from('contacts').select('status').eq('id', contactId).maybeSingle()
+  return data?.status ?? null
+}
+
+async function logStatusChange(request: Request, contactId: string, from: string | null, to: string) {
+  if (from === to) return
+  const { error } = await supabase.from('interactions').insert({
+    contact_id: contactId,
+    type: 'status-change',
+    notes: `Status changed: ${from ?? 'none'} → ${to}`,
+    created_by_name: await getActorName(request),
+    metadata: { from, to }
+  })
+  if (error) console.error('[STATUS-LOG] Failed to record status change:', error.message)
+}
 
 export async function GET(request: Request, { params }: { params: { id: string } }) {
   try {
@@ -45,6 +67,8 @@ export async function PUT(request: Request, { params }: { params: { id: string }
       return NextResponse.json({ error: 'No fields to update' }, { status: 400 })
     }
 
+    const oldStatus = updateData.status !== undefined ? await statusBefore(params.id) : null
+
     const { data, error } = await supabase
       .from('contacts')
       .update(updateData)
@@ -52,6 +76,8 @@ export async function PUT(request: Request, { params }: { params: { id: string }
       .select('id,name,email,phone,company,status,location,designation,industry,remarks,assigned_to,createdAt,updatedAt')
 
     if (error) throw error
+
+    if (updateData.status !== undefined) await logStatusChange(request, params.id, oldStatus, updateData.status)
 
     return NextResponse.json(data[0], { status: 200 })
   } catch (error: any) {
@@ -74,6 +100,8 @@ export async function PATCH(request: Request, { params }: { params: { id: string
       return NextResponse.json({ error: 'No fields to update' }, { status: 400 })
     }
 
+    const oldStatus = updateData.status !== undefined ? await statusBefore(params.id) : null
+
     const { data, error } = await supabase
       .from('contacts')
       .update(updateData)
@@ -81,6 +109,8 @@ export async function PATCH(request: Request, { params }: { params: { id: string
       .select('id,name,email,phone,company,status,location,designation,industry,remarks,assigned_to,createdAt,updatedAt')
 
     if (error) throw error
+
+    if (updateData.status !== undefined) await logStatusChange(request, params.id, oldStatus, updateData.status)
 
     return NextResponse.json(data[0], { status: 200 })
   } catch (error: any) {

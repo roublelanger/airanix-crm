@@ -2,21 +2,28 @@ import { NextRequest, NextResponse } from 'next/server'
 import nodemailer from 'nodemailer'
 import jwt from 'jsonwebtoken'
 
-// Secret key for JWT (should be in env vars in production)
-const JWT_SECRET = process.env.JWT_SECRET || 'your-super-secret-key-change-this-in-production'
+// Fail closed: with a hard-coded fallback anyone could forge a reset token.
+const getJwtSecret = () => {
+  const secret = process.env.JWT_SECRET
+  if (!secret) throw new Error('JWT_SECRET is not configured')
+  return secret
+}
 
 // Email configuration - Direct Gmail SMTP with robust settings
 const createTransporter = () => {
+  const user = process.env.EMAIL_USER
+  const pass = process.env.EMAIL_PASSWORD
+  if (!user || !pass) {
+    throw new Error('EMAIL_USER / EMAIL_PASSWORD are not configured')
+  }
+
   return nodemailer.createTransport({
     host: 'smtp.gmail.com',
     port: 587,
     secure: false,
-    auth: {
-      user: 'rouble@airanix.com',
-      pass: 'jfmq cqvr mkra pbri'
-    },
+    auth: { user, pass },
     tls: {
-      rejectUnauthorized: false,
+      
       minVersion: 'TLSv1.2'
     },
     connectionTimeout: 10000,
@@ -41,7 +48,7 @@ export async function POST(request: NextRequest) {
     // Generate JWT token with 1 hour expiry
     const token = jwt.sign(
       { email, purpose: 'password-reset' },
-      JWT_SECRET,
+      getJwtSecret(),
       { expiresIn: '1h' }
     )
 
@@ -178,7 +185,7 @@ export async function PUT(request: NextRequest) {
     // Verify JWT token
     let decoded: any
     try {
-      decoded = jwt.verify(token, JWT_SECRET)
+      decoded = jwt.verify(token, getJwtSecret())
     } catch (error: any) {
       if (error.name === 'TokenExpiredError') {
         return NextResponse.json(
